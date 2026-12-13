@@ -1,0 +1,491 @@
+/* Little Presenters — glass design in the spirit of Apple's current macOS / iOS look.
+   Glass = translucent layer (backdrop blur + saturation) with a bright top edge
+   and a soft shadow, floating over the picture so the picture stays the star. */
+
+:root {
+  --accent: #e8742c;
+  --ink: #1d1d1f;          /* Apple label colour */
+  --ink-2: #6e6e73;        /* secondary label */
+  --paper: #f5f5f7;        /* Apple system background */
+  --yellow: #ffd60a;       /* Apple system yellow, for the key word */
+  --display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Nunito", system-ui, sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --spring: cubic-bezier(.32, 1.25, .5, 1);   /* release: quick with a tiny settle */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+
+.icon {
+  width: 1.25em; height: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon .fill, .icon use { fill: inherit; }
+symbol .fill { fill: currentColor; stroke: none; }
+
+/* ---------- Glass material ---------- */
+.glass, .glass-btn {
+  position: relative;
+  border: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),      /* light catching the top edge */
+    inset 0 0 0 1px rgba(255, 255, 255, .18),    /* thin rim */
+    inset 0 -1px 1px rgba(255, 255, 255, .08),
+    0 10px 30px rgba(0, 0, 0, .20);
+}
+/* Soft sheen across the upper half, like light inside the glass */
+.glass::before, .glass-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 55%);
+  pointer-events: none;
+}
+
+/* ================================================================
+   Menu
+   ================================================================ */
+body.home { min-height: 100%; }
+.menu { position: relative; min-height: 100%; padding-bottom: 56px; overflow: hidden; }
+
+/* Soft colour fields behind the cards give the glass something to refract */
+.menu-glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 120%;
+  background:
+    radial-gradient(38% 34% at 14% 18%, rgba(255, 159, 10, .30), transparent 70%),
+    radial-gradient(34% 32% at 52% 6%,  rgba(10, 132, 255, .22), transparent 70%),
+    radial-gradient(36% 34% at 88% 22%, rgba(94, 92, 230, .24), transparent 70%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.home-header {
+  position: relative;
+  max-width: 1500px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: max(48px, env(safe-area-inset-top)) 32px 8px;
+}
+.home-header h1 {
+  margin: 0;
+  font: 800 clamp(40px, 5vw, 72px)/1.02 var(--display);
+  letter-spacing: -0.035em;
+}
+.home-header p {
+  margin: 6px 0 0;
+  font-size: clamp(18px, 1.8vw, 26px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+
+/* Light glass button on the menu */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px 0 18px;
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    inset 0 0 0 1px rgba(0, 0, 0, .05),
+    0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .45s var(--spring), background .2s;
+}
+.glass-btn:hover { background: rgba(255, 255, 255, .8); }
+.glass-btn:active { transform: scale(.95); transition-duration: .08s; }
+
+.shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 28px 32px;
+}
+
+/* A story card: the picture fills it, a glass panel floats on the bottom */
+.card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-height: calc(100vh - 220px);
+  min-height: 380px;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #d9d9de;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 24px 48px -16px rgba(0,0,0,.28);
+  transform: translateZ(0);             /* keeps the rounded clip crisp while the image scales */
+  transition: transform .5s var(--spring), box-shadow .5s var(--ease-out);
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 34px 60px -18px rgba(0,0,0,.34); }
+.card-img { position: absolute; inset: 0; display: grid; place-items: center; }
+.card-img img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 1.2s var(--ease-out);
+}
+.card:hover .card-img img { transform: scale(1.04); }
+.card-fallback { font-size: 120px; }
+
+.card-panel {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 12px;
+  padding: 18px 16px 16px;
+  border-radius: 24px;
+  background: rgba(28, 28, 30, .26);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  backdrop-filter: blur(26px) saturate(1.8);
+}
+.card-title {
+  margin: 0 4px 14px;
+  color: #fff;
+  font: 750 clamp(24px, 2vw, 32px)/1.1 var(--display);
+  letter-spacing: -0.025em;
+  text-shadow: 0 1px 12px rgba(0,0,0,.25);
+}
+.card-actions { display: flex; gap: 10px; }
+.card-actions a {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 54px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  transition: transform .45s var(--spring), background .2s;
+}
+.card-actions a:active { transform: scale(.94); transition-duration: .08s; }
+.card-actions .show { background: #fff; color: var(--ink); box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.card-actions .show .icon { color: var(--accent); }
+.card-actions .practice-btn { color: #fff; }
+.card-actions .practice-btn:hover { background: rgba(255,255,255,.24); }
+
+/* ================================================================
+   Player
+   ================================================================ */
+body.playing { overflow: hidden; background: #000; }
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.slide {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: slideIn .6s var(--ease-out);
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: scale(1.015); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Picture slides: full-bleed photo */
+.slide .bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The story sentence: a dark glass caption */
+.slide .subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: max(5vh, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(88vw, 1400px);
+  margin: 0;
+  padding: .42em 1.05em .48em;
+  border-radius: .75em;
+  color: #fff;
+  background: rgba(22, 22, 24, .34);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 0 0 1px rgba(255,255,255,.10),
+    0 16px 40px rgba(0,0,0,.25);
+  font: 700 clamp(24px, 3.2vw, 56px)/1.22 var(--display);
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px rgba(0,0,0,.2);
+  animation: rise .7s .25s var(--ease-out) both;
+}
+.slide .subtitle strong { color: var(--yellow); font-weight: 850; }
+@keyframes rise {
+  from { transform: translate(-50%, 14px); opacity: 0; filter: blur(6px); }
+  to   { transform: translate(-50%, 0);    opacity: 1; filter: none; }
+}
+
+/* Hello / Thanks slides: light, airy, with a soft wash of the story colour */
+.slide.card-slide {
+  gap: 3.2vh;
+  padding: 12vh 16px 6vh;
+  color: var(--ink);
+  background:
+    radial-gradient(55% 45% at 18% 12%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 86% 88%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    var(--paper);
+}
+.slide.card-slide .hero, .slide.card-slide .hero-fallback {
+  width: min(46vh, 72vw);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 36px 70px -24px rgba(0,0,0,.38);
+}
+.slide.card-slide .hero-fallback { background: #e8e8ed; display: grid; place-items: center; font-size: min(22vh, 34vw); }
+.slide.card-slide h1 {
+  margin: 0;
+  font: 800 clamp(48px, 7.5vw, 124px)/1.02 var(--display);
+  letter-spacing: -0.04em;
+  text-align: center;
+}
+.slide.card-slide p {
+  margin: 0;
+  max-width: 90vw;
+  font: 650 clamp(24px, 3.2vw, 50px)/1.2 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+.slide.card-slide p strong { color: var(--accent); }
+
+/* Missing picture placeholder */
+.missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  background: #1c1c1e;
+  color: #f5f5f7;
+  font-size: 22px;
+  text-align: center;
+}
+.missing .emoji { font-size: 160px; }
+.missing code { opacity: .6; }
+
+/* ---------- On-screen controls ---------- */
+.controls, .bar { pointer-events: none; }        /* gaps between buttons still click "next" */
+.controls .ctl, .controls .dots, .controls .badge { pointer-events: auto; }
+
+.bar {
+  position: fixed;
+  z-index: 7;
+  top: max(18px, env(safe-area-inset-top));
+  left: 20px;
+  right: 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  transition: opacity .6s var(--ease-out);
+}
+.bar-left, .bar-right { display: flex; align-items: center; gap: 10px; }
+.bar-right { justify-self: end; }
+
+.ctl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform .45s var(--spring), background .2s, opacity .6s var(--ease-out);
+}
+.ctl:hover { background: rgba(255, 255, 255, .24); }
+.ctl:active { transform: scale(.92); transition-duration: .08s; }
+.ctl:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 80%, white); outline-offset: 3px; }
+
+.ctl-pill, .ctl-round {
+  height: clamp(48px, 6vh, 64px);
+  border-radius: 999px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ctl-pill { padding: 0 1.15em 0 .95em; }
+.ctl-round { aspect-ratio: 1; padding: 0; }
+.ctl-round .icon { width: 1.35em; height: 1.35em; }
+
+.ctl-arrow {
+  position: fixed;
+  z-index: 7;
+  top: 50%;
+  --size: clamp(68px, 7.5vw, 112px);
+  width: var(--size);
+  height: var(--size);
+  margin-top: calc(var(--size) / -2);
+  border-radius: 50%;
+  font-size: calc(var(--size) * .42);
+}
+.ctl-arrow .icon { width: 1em; height: 1em; stroke-width: 2.6; }
+.ctl-back { left: 24px; }
+.ctl-back .icon { margin-left: -.08em; }
+.ctl-next { right: 24px; }
+.ctl-next .icon { margin-right: -.08em; }
+.ctl:disabled { opacity: 0 !important; pointer-events: none; }
+
+/* Next is the main action: glass tinted with the story colour */
+.ctl-next { background: color-mix(in srgb, var(--accent) 62%, transparent); }
+.ctl-next:hover { background: color-mix(in srgb, var(--accent) 78%, transparent); }
+
+/* Last slide: the arrow becomes a clapping button */
+.clap-face { display: none; font-size: .95em; line-height: 1; }
+.ctl-next.clap .icon { display: none; }
+.ctl-next.clap .clap-face { display: block; animation: clap 2.4s var(--ease-out) infinite; }
+@keyframes clap {
+  0%, 72%, 100% { transform: none; }
+  80% { transform: rotate(-10deg) scale(1.1); }
+  90% { transform: rotate(10deg) scale(1.1); }
+}
+
+/* Page dots, like iOS: the current page is a longer pill. Tap one to jump. */
+.dots {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+}
+.dots button {
+  width: 24px; height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.dots button::after {
+  content: "";
+  width: 9px; height: 9px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.45);
+  transition: width .45s var(--spring), background .3s;
+}
+.dots button.done::after { background: rgba(255,255,255,.75); }
+.dots button.on { width: 38px; }
+.dots button.on::after { width: 26px; background: #fff; }
+.dots button { transition: width .45s var(--spring); }
+
+/* Practice-only items */
+.badge {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.badge::after {                       /* a small live dot */
+  content: "";
+  order: -1;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.ctl-replay { display: none; }
+.stage.practice .badge { display: inline-flex; }
+.stage.practice .ctl-replay { display: inline-flex; }
+
+/* On the light hello / thanks slides the glass turns light, the icons dark */
+.stage.light .glass {
+  color: var(--ink);
+  background: rgba(255, 255, 255, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 0 0 1px rgba(0,0,0,.05),
+    0 10px 30px rgba(0,0,0,.10);
+}
+.stage.light .ctl:hover { background: rgba(255, 255, 255, .78); }
+.stage.light .ctl-next { color: #fff; background: color-mix(in srgb, var(--accent) 88%, transparent); }
+.stage.light .dots button::after { background: rgba(0,0,0,.18); }
+.stage.light .dots button.done::after { background: rgba(0,0,0,.38); }
+.stage.light .dots button.on::after { background: var(--accent); }
+
+/* After 3 still seconds the controls step back so the picture shines */
+.stage.idle .bar, .stage.idle .ctl-arrow { opacity: .28; }
+
+/* Full screen = presenting: no buttons at all, only the picture and its sentence.
+   The clicker, a click (next), right-click (back) and the keys still work.
+   Esc leaves full screen and the buttons come back. */
+html.is-fullscreen .controls { display: none; }
+html.is-fullscreen .stage.idle { cursor: none; }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 10; width: 100%; height: 100%; }
+
+/* ---------- Accessibility & fallbacks ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide .subtitle, .ctl-next.clap .clap-face { animation: none; }
+  .card, .card-img img, .ctl, .glass-btn, .card-actions a { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .stage.light .glass, .glass-btn, .card-panel, .slide .subtitle {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass, .slide .subtitle, .card-panel { background: rgba(28,28,30,.88); }
+  .stage.light .glass, .glass-btn { background: #fff; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .slide .subtitle, .card-panel { background: rgba(28,28,30,.72); }
+  .stage.light .glass, .glass-btn { background: rgba(255,255,255,.92); }
+}
+@media (max-width: 700px) {
+  .home-header { flex-direction: column; align-items: flex-start; }
+  .ctl-pill span { display: none; }
+  .ctl-pill { aspect-ratio: 1; padding: 0; }
+}

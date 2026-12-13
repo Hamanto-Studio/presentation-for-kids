@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Little Presenters</title>
+  <!-- Old address. The player now lives in index.html,
+       so present.html?id=trex&mode=practice -> index.html#trex/practice -->
+  <script>
+    const q = new URLSearchParams(location.search);
+    const id = q.get("id");
+    const mode = q.get("mode");
+    location.replace("index.html" + (id ? "#" + encodeURIComponent(id) + (mode ? "/" + mode : "") : ""));
+  </script>
+</head>
+<body></body>
+</html>

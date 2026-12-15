@@ -23,55 +23,113 @@ window.PRESENTATIONS = [
         image: "images/common/hello.jpg",
         text: "Hello! My name is…",
         say: "Today I will tell you about my **favorite dinosaur**!",
-        voice: "Hello! My name is... ... Today I will tell you about my favorite dinosaur!"
+        voice: "Hello! My name is... ... Today I will tell you about my favorite dinosaur!",
+        gesture: "👋"
       },
       {
         type: "picture",
         image: "images/trex/portrait.jpg",
-        say: "This is **T-Rex**. T-Rex is my favorite!"
+        say: "This is **T-Rex**. T-Rex is my favorite!",
+        scene: { from: { x: 52, y: 40, s: 1.18 }, gesture: "👉" }
       },
       {
         type: "picture",
         image: "images/trex/lizard.jpg",
-        say: "T-Rex is not a lizard. T-Rex is a **dinosaur**!"
+        say: "T-Rex is not a lizard. T-Rex is a **dinosaur**!",
+        // start on the little lizard... then pull back: it's a dinosaur!
+        scene: {
+          from: { x: 80, y: 62, s: 2.6 }, to: { x: 80, y: 62, s: 2.3 }, ms: 2200, gesture: "🙅",
+          reveal: { kind: "camera", to: { x: 50, y: 50, s: 1 }, ms: 1900, word: "dinosaur" }
+        }
       },
       {
         type: "picture",
         image: "images/trex/huge.jpg",
-        say: "T-Rex is very **big**. As big as a school bus!"
+        say: "T-Rex is very **big**. As big as a school bus!",
+        // close on the T-Rex... pull back and the school bus is right there beside it
+        scene: {
+          from: { x: 66, y: 30, s: 1.9 }, to: { x: 66, y: 32, s: 1.75 }, ms: 2200, gesture: "🙆",
+          reveal: { kind: "camera", to: { x: 50, y: 50, s: 1 }, ms: 1900, word: "school bus" }
+        }
       },
       {
         type: "picture",
         image: "images/trex/teeth.jpg",
-        say: "T-Rex has big, sharp **teeth**. As big as bananas!"
+        say: "T-Rex has big, sharp **teeth**. As big as bananas!",
+        scene: {
+          from: { x: 55, y: 48, s: 1.12 }, gesture: "😬",
+          reveal: {
+            kind: "prop", word: "bananas",
+            cam: { x: 74, y: 58, s: 1.9 },
+            src: "images/props/banana.webp",
+            at: { x: 87, y: 60, w: 7.5, rot: 64 },         // standing up like a tooth, beside the front teeth
+            rings: [{ x: 68.2, y: 58.5, r: 44 }, { x: 87, y: 60, r: 62 }]
+          }
+        }
       },
       {
         type: "picture",
         image: "images/trex/arms.jpg",
-        say: "T-Rex has **tiny arms**. It can't even touch its nose!"
+        say: "T-Rex has **tiny arms**. It can't even touch its nose!",
+        scene: {
+          from: { x: 62, y: 40, s: 1.15 }, to: { x: 64, y: 34, s: 1.35 }, gesture: "🤏",
+          reveal: {
+            kind: "reach", word: "touch",
+            from: { x: 74.5, y: 30 }, to: { x: 80, y: 11 }, stop: 0.5, ring: 58
+          }
+        }
       },
       {
         type: "picture",
         image: "images/trex/stomp.jpg",
         say: "T-Rex can **stomp, stomp, stomp**! And ROAR!",
-        sfx: "audio/sfx/trex-stomp.mp3"
+        sfx: "audio/sfx/trex-stomp.mp3",
+        scene: {
+          from: { x: 50, y: 55, s: 1.12 }, gesture: "🦶",
+          reveal: {
+            kind: "stomp", word: "stomp", count: 3, gap: 560,
+            dust: [{ x: 26, y: 86 }, { x: 58, y: 80 }, { x: 26, y: 86 }],
+            roar: { x: 83, y: 27 }
+          }
+        }
       },
       {
         type: "picture",
         image: "images/trex/long-ago.jpg",
-        say: "T-Rex lived a **long, long time ago**."
+        say: "T-Rex lived a **long, long time ago**.",
+        scene: {
+          from: { x: 42, y: 58, s: 1.3 }, to: { x: 50, y: 52, s: 1.04 }, ms: 2600, gesture: "👈",
+          reveal: { kind: "timeline", word: "long", now: "🧒", then: "🦖" }
+        }
       },
       {
         type: "picture",
         image: "images/trex/museum.jpg",
-        say: "Now we can only see T-Rex **bones** in the museum."
+        say: "Now we can only see T-Rex **bones** in the museum.",
+        // look up from the children to the skeleton, like they do
+        scene: {
+          from: { x: 50, y: 82, s: 1.5 }, to: { x: 50, y: 50, s: 1 }, ms: 2800, gesture: "👀",
+          reveal: { kind: "sweep", word: "bones", clip: "inset(0 0 40% 0)", ms: 2600 }
+        }
       },
       {
         type: "thanks",
         image: "images/common/thanks.jpg",
         text: "Thank you!",
         say: "That's why I **love** T-Rex!",
-        voice: "That's why I love T-Rex. Thank you!"
+        voice: "That's why I love T-Rex. Thank you!",
+        gesture: "🙇"
+      },
+      {
+        // Grown-ups ask, the child answers. Easy first: finish the sentence, what, do it, why.
+        type: "questions",
+        title: "Questions?",
+        questions: [
+          { image: "images/trex/huge.jpg", ask: "T-Rex is as big as a school…?", answer: "Yes! As big as a school **bus**!" },
+          { image: "images/trex/teeth.jpg", ask: "What is as big as T-Rex's teeth?", answer: "**Bananas!** Big, sharp teeth." },
+          { image: "images/trex/stomp.jpg", ask: "Can you stomp and roar like T-Rex?", answer: "Stomp, stomp, stomp… **ROAR!**" },
+          { image: "images/trex/portrait.jpg", ask: "Why is T-Rex your favorite?", answer: "Thank you for **telling us**!" }
+        ]
       }
     ]
   },

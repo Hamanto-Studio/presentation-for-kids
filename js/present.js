@@ -15,6 +15,8 @@
   let pres = null;      // the story being shown, or null on the menu
   let practice = false;
   let index = 0;
+  let ctrl = null;      // the current slide's scene or questions, if it has one
+  let cheered = false;  // the thank-you slide has had its applause
 
   // ---------- Menu ----------
   function link(p, mode) { return "#" + encodeURIComponent(p.id) + (mode ? "/" + mode : ""); }
@@ -85,9 +87,10 @@
   clip.preload = "auto";
   const audioFile = n => `audio/${pres.id}/${String(n + 1).padStart(2, "0")}.mp3`;
 
-  function speakWithBrowser(s) {
+  function speakWithBrowser(s, onStart) {
     if (!hasVoice) return;
     const u = new SpeechSynthesisUtterance(s.voice || plain(s.say || s.text || ""));
+    if (onStart) u.onstart = onStart;
     if (voice) u.voice = voice;
     u.lang = "en-US";
     u.rate = 0.85;
@@ -95,18 +98,36 @@
     speechSynthesis.speak(u);
   }
 
-  function speak() {
+  // In Practice the surprise happens when the voice reaches its word
+  // ("...as big as BANANAS"): the same moment the presenter would press Next.
+  function syncReveal(text, getProgress, n) {
+    const c = ctrl;
+    if (!c || !c.pending || !c.word) return;
+    const at = Math.max(0, text.toLowerCase().indexOf(c.word.toLowerCase())) / Math.max(1, text.length);
+    const tick = () => {
+      if (!pres || index !== n || ctrl !== c || !c.pending) return;
+      if (getProgress() >= at) revealNow();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // what: { src, text } for a question or answer; nothing = the current slide
+  function speak(what) {
     if (!pres || !practice) return;
     hush();
-    const n = index, s = pres.slides[n];
+    const n = index, s = what ? { voice: what.text } : pres.slides[n];
+    const text = s.voice || plain(s.say || s.text || "");
     let fellBack = false;
     const fallback = () => {
       if (fellBack || !pres || index !== n) return;
       fellBack = true;
-      speakWithBrowser(s);
+      const t0 = performance.now(), est = text.length * 75;   // about how long the browser voice takes
+      speakWithBrowser(s, () => { if (!what) syncReveal(text, () => (performance.now() - t0) / est, n); });
     };
     clip.onerror = fallback;
-    clip.src = audioFile(n);
+    clip.src = what ? what.src : audioFile(n);
+    clip.onplaying = () => { if (!what) syncReveal(text, () => clip.currentTime / (clip.duration || 1), n); };
     clip.play().catch(err => {
       // NotAllowedError = the browser wants a tap first; AbortError = we moved on.
       if (err.name !== "NotAllowedError" && err.name !== "AbortError") fallback();
@@ -168,7 +189,27 @@
     slideEl = fresh;
     stageEl.classList.toggle("light", s.type !== "picture");
 
-    if (s.type === "picture") {
+    ctrl = null;
+    cheered = false;
+    if (s.type === "picture" && s.scene && window.Scenes) {
+      ctrl = window.Scenes.build(s, pres.id, fresh);
+      const sub = document.createElement("p");
+      sub.className = "subtitle";
+      sub.innerHTML = sayHTML(s.say || "");
+      fresh.appendChild(sub);
+      ctrl.intro();
+    } else if (s.type === "questions" && window.Questions) {
+      stageEl.classList.remove("light");
+      ctrl = window.Questions.build(s, fresh, {
+        ask: (n, q) => speak({ src: `audio/${pres.id}/q${n + 1}.mp3`, text: q.ask }),
+        answer: (n, q) => speak({ src: `audio/${pres.id}/a${n + 1}.mp3`, text: plain(q.answer) }),
+        hush,
+        light: on => stageEl.classList.toggle("light", on),
+        state: all => { nextBtn.classList.toggle("clap", all); },
+        cheer: () => { window.Confetti.burst(); window.Applause.play(); },
+      });
+      ctrl.intro();
+    } else if (s.type === "picture") {
       const i = img(s.image, "bg");
       i.onerror = () => i.replaceWith(missing(s.image));
       fresh.appendChild(i);
@@ -188,6 +229,12 @@
         i.replaceWith(f);
       };
       fresh.appendChild(i);
+      if (s.gesture) {
+        const g = document.createElement("div");
+        g.className = "cue glass";
+        g.textContent = s.gesture;
+        fresh.appendChild(g);
+      }
       const h = document.createElement("h1");
       h.textContent = s.text;
       if (s.type === "thanks" && s.say) {
@@ -211,16 +258,19 @@
     });
 
     // On the first slide there is nothing to go back to.
-    // On the last slide "next" becomes the clapping button.
+    // On the thank-you slide "next" becomes the clapping button.
     const last = s.type === "thanks";
     backBtn.disabled = index === 0;
     nextBtn.classList.toggle("clap", last);
     nextBtn.setAttribute("aria-label", last ? "Clap!" : "Next");
+    markReveal();
+    if (s.type === "questions") { stopSfx(); return; }   // the questions speak for themselves
 
     // Sound first (if the slide has one), then the Practice voice.
+    // A slide with a surprise plays its sound with the surprise instead.
     stopSfx();
     hush();
-    if (s.sfx) {
+    if (s.sfx && !(ctrl && ctrl.pending)) {
       const n = index;
       setTimeout(() => {                           // let the picture land first
         if (!pres || index !== n) return;
@@ -238,17 +288,41 @@
     render();
   }
 
+  // A waiting surprise makes the Next arrow glow, so the grown-up knows to press.
+  function markReveal() {
+    nextBtn.classList.toggle("has-reveal", !!(ctrl && ctrl.pending));
+  }
+  function revealNow() {
+    if (!ctrl || !ctrl.pending) return;
+    const s = pres.slides[index];
+    if (s.sfx) playSfx(s.sfx);
+    ctrl.reveal();
+    markReveal();
+  }
+
   function next() {
     if (!pres) return;
-    if (pres.slides[index].type === "thanks") {
-      window.Confetti.burst(); // every press on the last slide = more cheering
-      window.Applause.play();
-      return;
+    const s = pres.slides[index];
+    if (ctrl && ctrl.pending) { revealNow(); return; }     // first press: the surprise
+    if (ctrl && ctrl.next && ctrl.next()) return;            // the questions step along
+    if (s.type === "thanks") {
+      const more = index < pres.slides.length - 1;
+      if (!cheered || !more) {
+        window.Confetti.burst(); // cheer; on the very last slide every press cheers again
+        window.Applause.play();
+        cheered = true;
+        nextBtn.classList.toggle("clap", !more);
+        return;
+      }
     }
     goTo(index + 1);
   }
 
-  function back() { if (pres) goTo(index - 1); }
+  function back() {
+    if (!pres) return;
+    if (ctrl && ctrl.back && ctrl.back()) return;
+    goTo(index - 1);
+  }
 
   // ---------- Switching between menu and player ----------
   function openStory(p, mode) {

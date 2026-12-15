@@ -6,11 +6,13 @@
 //   node tools/make-voices.mjs --force    remake every file, even unchanged ones
 //
 // Writes audio/<id>/01.mp3, 02.mp3 ... (one per slide) and audio/<id>/texts.json,
+// plus q1.mp3/a1.mp3 ... for a "questions" slide: the grown-up's question and the
+// answer said back in a full sentence, in a grown-up voice (ASK_VOICE_ID).
 // which remembers what each file says. A slide is only remade when its words
 // changed, so re-running is cheap. Needs `elevenlabs auth login` once.
 //
 // Voice settings can be changed with environment variables:
-//   VOICE_ID=...   MODEL_ID=...   SPEED=0.9
+//   VOICE_ID=...   ASK_VOICE_ID=...   MODEL_ID=...   SPEED=0.9
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VOICE_ID = process.env.VOICE_ID || "IR4Yywb88oVWHqzWLjAs"; // "Veda Sky": a bright young girl, like the children presenting
+const ASK_VOICE_ID = process.env.ASK_VOICE_ID || "cgSgspJ2msm6clMCkdW9"; // "Jessica": a warm grown-up, the one asking
 const MODEL_ID = process.env.MODEL_ID || "eleven_multilingual_v2";
 const SPEED = process.env.SPEED || "0.9";
 
@@ -44,17 +47,28 @@ for (const deck of decks) {
   const old = fs.existsSync(listFile) ? JSON.parse(fs.readFileSync(listFile, "utf8")) : {};
   const now = {};
 
+  // [file name, words, voice] for every file this deck needs
+  const jobs = [];
   deck.slides.forEach((slide, n) => {
-    const name = fileName(n);
-    const text = spoken(slide);
+    if (slide.type === "questions") {
+      (slide.questions || []).forEach((q, i) => {
+        jobs.push([`q${i + 1}.mp3`, q.ask.replace(/…/g, "..."), ASK_VOICE_ID]);
+        jobs.push([`a${i + 1}.mp3`, q.answer.replace(/\*\*/g, ""), ASK_VOICE_ID]);
+      });
+    } else {
+      jobs.push([fileName(n), spoken(slide), VOICE_ID]);
+    }
+  });
+
+  for (const [name, text, voiceId] of jobs) {
     now[name] = text;
     const out = path.join(dir, name);
-    if (!force && old[name] === text && fs.existsSync(out)) { kept++; return; }
+    if (!force && old[name] === text && fs.existsSync(out)) { kept++; continue; }
 
     process.stdout.write(`${deck.id}/${name}  "${text}" ... `);
     execFileSync("elevenlabs", [
       "text-to-speech", "convert",
-      "--voice-id", VOICE_ID,
+      "--voice-id", voiceId,
       "--model-id", MODEL_ID,
       "--text", text,
       "--voice-settings.speed", SPEED,
@@ -66,7 +80,7 @@ for (const deck of decks) {
     ], { stdio: ["ignore", "inherit", "inherit"] });
     console.log("done");
     made++;
-  });
+  }
 
   // Drop files for slides that no longer exist.
   for (const f of fs.readdirSync(dir)) {

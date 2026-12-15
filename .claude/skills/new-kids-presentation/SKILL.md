@@ -170,6 +170,15 @@ ffmpeg -y -i audio/sfx/<name>.mp3 -af "loudnorm=I=-23:TP=-3:LRA=11,afade=t=out:s
 
 Describe it as gentle and friendly (never scary, no music). The player plays it once at 40% volume, and in Practice the voice waits for it.
 
+## 5d. Animate it (scenes and questions)
+
+The T-Rex deck is the reference: every picture slide has a `scene`, and a `questions` slide follows the thanks slide. Read README.md, "Animation and questions", for the format and the research rules. In short:
+- Cut each picture into layers with `swift tools/cutout.swift` (Apple Vision; prints each subject's box), then `cwebp` the foreground into `images/<id>/layers/`.
+- Measure positions on a gridded copy of each picture (ffmpeg `drawgrid` every 5%), then write `from`/`to` camera moves and one `reveal` that SHOWS what the sentence names, plus a `gesture` emoji.
+- A comparison object that isn't in the picture (the banana) is a real photo made in ChatGPT "on a plain white background", cut out the same way, saved in `images/props/`.
+- Write 3–4 questions, easy first (finish the sentence, what, do it with me, why). Each uses a slide picture as its hint, and its `answer` is the grown-up saying it back in a full sentence. `node tools/make-voices.mjs <id>` makes q1/a1… in the grown-up voice.
+- Check every surprise in the browser with screenshots before and after the Next press: the rings must sit on the right spot.
+
 ## 6. Check it
 
 Start the site with `preview_start {name: "kids-presentations"}` (from `.claude/launch.json`, serves port 8765). If the pane already had the home page open, reload it, because the cached `index.html` still points at the old `?v=`. Then:
